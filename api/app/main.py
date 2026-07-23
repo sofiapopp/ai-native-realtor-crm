@@ -10,9 +10,8 @@ from app.routers.auth import router as auth_router
 from app.routers.properties import router as properties_router
 from app.routers.users import router as users_router
 from app.routers.staff import router as staff_router
-from app.routers.user_details import (
-    router as user_details_router,
-)
+from app.routers.user_details import router as user_details_router
+from app.routers.inquiries import router as inquiries_router
 
 app = FastAPI(title="Real Estate CRM API")
 app.include_router(clients_router)
@@ -21,6 +20,7 @@ app.include_router(properties_router)
 app.include_router(users_router)
 app.include_router(staff_router)
 app.include_router(user_details_router)
+app.include_router(inquiries_router)
 
 DbSession = Annotated[Session, Depends(get_db)]
 

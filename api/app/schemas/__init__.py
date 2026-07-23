@@ -32,19 +32,30 @@ from app.schemas.user_details import (
     UserDetailsUpdate,
 )
 
+from app.schemas.inquiry import (
+    InquiryCreate,
+    InquiryListResponse,
+    InquiryResponse,
+    InquiryUpdate,
+)
+
 
 __all__ = [
     "ClientCreate",
     "ClientUpdate",
     "ClientResponse",
     "ClientListResponse",
+
     "PaginationResponse",
+
     "LoginRequest",
     "TokenResponse",
+
     "PropertyCreate",
     "PropertyListResponse",
     "PropertyResponse",
     "PropertyUpdate",
+
     "UserCreate",
     "UserListResponse",
     "UserResponse",
@@ -57,5 +68,8 @@ __all__ = [
     "UserDetailsResponse",
     "UserDetailsUpdate",
 
+    "InquiryCreate",
+    "InquiryListResponse",
+    "InquiryResponse",
+    "InquiryUpdate",
 ]
-

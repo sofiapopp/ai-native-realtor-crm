@@ -104,6 +104,7 @@ def manager_headers(
         "Authorization": f"Bearer {access_token}",
     }
 
+
 @pytest.fixture
 def admin_user(db_session: Session) -> User:
     user = User(
