@@ -6,10 +6,12 @@ from sqlalchemy.orm import Session
 
 from app.db.dependencies import get_db
 from app.routers.clients import router as clients_router
+from app.routers.auth import router as auth_router
 
 
 app = FastAPI(title="Real Estate CRM API")
 app.include_router(clients_router)
+app.include_router(auth_router)
 
 DbSession = Annotated[Session, Depends(get_db)]
 

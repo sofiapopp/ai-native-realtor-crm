@@ -5,6 +5,7 @@ from app.schemas.client import (
     ClientUpdate,
 )
 from app.schemas.common import PaginationResponse
+from app.schemas.auth import LoginRequest, TokenResponse
 
 __all__ = [
     "ClientCreate",
@@ -12,4 +13,6 @@ __all__ = [
     "ClientResponse",
     "ClientListResponse",
     "PaginationResponse",
+    "LoginRequest",
+    "TokenResponse",
 ]
