@@ -39,6 +39,12 @@ from app.schemas.inquiry import (
     InquiryUpdate,
 )
 
+from app.schemas.viewing import (
+    ViewingCreate,
+    ViewingListResponse,
+    ViewingResponse,
+    ViewingUpdate,
+)
 
 __all__ = [
     "ClientCreate",
@@ -72,4 +78,9 @@ __all__ = [
     "InquiryListResponse",
     "InquiryResponse",
     "InquiryUpdate",
+
+    "ViewingCreate",
+    "ViewingListResponse",
+    "ViewingResponse",
+    "ViewingUpdate",
 ]
