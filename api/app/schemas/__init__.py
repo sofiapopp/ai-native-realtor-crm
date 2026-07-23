@@ -26,6 +26,11 @@ from app.schemas.staff import (
     StaffDirectoryResponse,
 )
 
+from app.schemas.user_details import (
+    UserDetailsCreate,
+    UserDetailsResponse,
+    UserDetailsUpdate,
+)
 
 
 __all__ = [
@@ -47,6 +52,10 @@ __all__ = [
 
     "StaffDirectoryListResponse",
     "StaffDirectoryResponse",
+
+    "UserDetailsCreate",
+    "UserDetailsResponse",
+    "UserDetailsUpdate",
 
 ]
 

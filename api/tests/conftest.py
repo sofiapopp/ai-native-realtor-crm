@@ -105,38 +105,6 @@ def manager_headers(
     }
 
 @pytest.fixture
-def realtor_headers(
-    client: TestClient,
-    db_session: Session,
-) -> dict[str, str]:
-    user = User(
-        email="realtor@example.com",
-        password_hash=hash_password("password123"),
-        role=UserRole.REALTOR.value,
-        status=UserStatus.ACTIVE.value,
-    )
-
-    db_session.add(user)
-    db_session.commit()
-    db_session.refresh(user)
-
-    response = client.post(
-        "/auth/login",
-        json={
-            "email": user.email,
-            "password": "password123",
-        },
-    )
-
-    assert response.status_code == 200
-
-    return {
-        "Authorization": (
-            f"Bearer {response.json()['access_token']}"
-        ),
-    }
-
-@pytest.fixture
 def admin_user(db_session: Session) -> User:
     user = User(
         email="admin@example.com",

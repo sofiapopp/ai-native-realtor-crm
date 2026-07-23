@@ -6,12 +6,13 @@ from sqlalchemy import BigInteger, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.mixins import TimestampMixin
 
 if TYPE_CHECKING:
     from app.models.user import User
 
 
-class UserDetails(Base):
+class UserDetails(TimestampMixin, Base):
     __tablename__ = "user_details"
 
     id: Mapped[int] = mapped_column(
@@ -42,6 +43,6 @@ class UserDetails(Base):
         nullable=False,
     )
 
-    user: Mapped[User] = relationship(
+    user: Mapped["User"] = relationship(
         back_populates="details",
     )
