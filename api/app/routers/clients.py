@@ -1,12 +1,15 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-
-from sqlalchemy.orm import Session
 from sqlalchemy import String, cast, func, or_, select
+from sqlalchemy.orm import Session
 
+from app.core.dependencies import CurrentUser, require_roles
 from app.db.dependencies import get_db
 from app.models.client import Client
+from app.models.enums import ClientStatus, UserRole
+from app.models.inquiry import Inquiry
+from app.models.viewing import Viewing
 from app.schemas.client import (
     ClientCreate,
     ClientListResponse,
@@ -14,24 +17,25 @@ from app.schemas.client import (
     ClientUpdate,
 )
 
-from app.core.dependencies import require_roles
-from app.models.enums import ClientStatus, UserRole
 
 router = APIRouter(
     prefix="/clients",
     tags=["clients"],
-    dependencies=[
-        Depends(require_roles(UserRole.MANAGER)),
-    ],
 )
 
-DbSession = Annotated[Session, Depends(get_db)]
+DbSession = Annotated[
+    Session,
+    Depends(get_db),
+]
 
 
 @router.post(
     "",
     response_model=ClientResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(require_roles(UserRole.MANAGER)),
+    ],
 )
 def create_client(
     client_data: ClientCreate,
@@ -47,7 +51,9 @@ def create_client(
         )
 
     existing_client = db.scalar(
-        select(Client).where(or_(*duplicate_conditions))
+        select(Client).where(
+            or_(*duplicate_conditions)
+        )
     )
 
     if existing_client is not None:
@@ -55,7 +61,10 @@ def create_client(
             status_code=status.HTTP_409_CONFLICT,
             detail={
                 "error": "client_already_exists",
-                "message": "Client with this phone number or email already exists",
+                "message": (
+                    "Client with this phone number "
+                    "or email already exists"
+                ),
             },
         )
 
@@ -75,19 +84,35 @@ def create_client(
 @router.get(
     "",
     response_model=ClientListResponse,
+    dependencies=[
+        Depends(require_roles(UserRole.MANAGER)),
+    ],
 )
 def list_clients(
     db: DbSession,
-    page: int = Query(default=1, ge=1),
-    limit: int = Query(default=20, ge=1, le=100),
-    search: str | None = Query(default=None, min_length=1),
+    page: int = Query(
+        default=1,
+        ge=1,
+    ),
+    limit: int = Query(
+        default=20,
+        ge=1,
+        le=100,
+    ),
+    search: str | None = Query(
+        default=None,
+        min_length=1,
+    ),
     client_status: ClientStatus | None = Query(
         default=None,
         alias="status",
     ),
 ) -> ClientListResponse:
     query = select(Client)
-    count_query = select(func.count()).select_from(Client)
+    count_query = (
+        select(func.count())
+        .select_from(Client)
+    )
 
     filters = []
 
@@ -96,15 +121,26 @@ def list_clients(
 
         filters.append(
             or_(
-                Client.first_name.ilike(search_pattern),
-                Client.last_name.ilike(search_pattern),
-                Client.email.ilike(search_pattern),
-                cast(Client.phone, String).ilike(search_pattern),
+                Client.first_name.ilike(
+                    search_pattern
+                ),
+                Client.last_name.ilike(
+                    search_pattern
+                ),
+                Client.email.ilike(
+                    search_pattern
+                ),
+                cast(
+                    Client.phone,
+                    String,
+                ).ilike(search_pattern),
             )
         )
 
     if client_status is not None:
-        filters.append(Client.status == client_status.value)
+        filters.append(
+            Client.status == client_status.value
+        )
 
     if filters:
         query = query.where(*filters)
@@ -121,7 +157,11 @@ def list_clients(
         .limit(limit)
     ).all()
 
-    pages = (total + limit - 1) // limit if total > 0 else 0
+    pages = (
+        (total + limit - 1) // limit
+        if total > 0
+        else 0
+    )
 
     return ClientListResponse(
         items=list(clients),
@@ -133,6 +173,7 @@ def list_clients(
         },
     )
 
+
 @router.get(
     "/{client_id}",
     response_model=ClientResponse,
@@ -140,8 +181,27 @@ def list_clients(
 def get_client(
     client_id: int,
     db: DbSession,
+    current_user: CurrentUser,
 ) -> Client:
-    client = db.get(Client, client_id)
+    if current_user.role not in {
+        UserRole.MANAGER.value,
+        UserRole.REALTOR.value,
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "forbidden",
+                "message": (
+                    "Only manager or realtor "
+                    "can access client details"
+                ),
+            },
+        )
+
+    client = db.get(
+        Client,
+        client_id,
+    )
 
     if client is None:
         raise HTTPException(
@@ -152,18 +212,54 @@ def get_client(
             },
         )
 
+    if current_user.role == UserRole.REALTOR.value:
+        related_viewing_id = db.scalar(
+            select(Viewing.id)
+            .join(
+                Inquiry,
+                Viewing.inquiry_id == Inquiry.id,
+            )
+            .where(
+                Inquiry.client_id == client_id,
+                Viewing.realtor_id
+                == current_user.id,
+            )
+            .limit(1)
+        )
+
+        if related_viewing_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={
+                    "error": (
+                        "client_access_forbidden"
+                    ),
+                    "message": (
+                        "You do not have access "
+                        "to this client"
+                    ),
+                },
+            )
+
     return client
+
 
 @router.patch(
     "/{client_id}",
     response_model=ClientResponse,
+    dependencies=[
+        Depends(require_roles(UserRole.MANAGER)),
+    ],
 )
 def update_client(
     client_id: int,
     client_data: ClientUpdate,
     db: DbSession,
 ) -> Client:
-    client = db.get(Client, client_id)
+    client = db.get(
+        Client,
+        client_id,
+    )
 
     if client is None:
         raise HTTPException(
@@ -185,10 +281,14 @@ def update_client(
     duplicate_conditions = []
 
     if new_phone is not None:
-        duplicate_conditions.append(Client.phone == new_phone)
+        duplicate_conditions.append(
+            Client.phone == new_phone
+        )
 
     if new_email is not None:
-        duplicate_conditions.append(Client.email == new_email)
+        duplicate_conditions.append(
+            Client.email == new_email
+        )
 
     if duplicate_conditions:
         existing_client = db.scalar(
@@ -202,13 +302,22 @@ def update_client(
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail={
-                    "error": "client_already_exists",
-                    "message": "Client with this phone number or email already exists",
+                    "error": (
+                        "client_already_exists"
+                    ),
+                    "message": (
+                        "Client with this phone number "
+                        "or email already exists"
+                    ),
                 },
             )
 
     for field, value in update_data.items():
-        setattr(client, field, value)
+        setattr(
+            client,
+            field,
+            value,
+        )
 
     db.commit()
     db.refresh(client)

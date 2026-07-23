@@ -1,4 +1,12 @@
 from fastapi.testclient import TestClient
+from datetime import datetime, timedelta, timezone
+
+
+def future_datetime() -> str:
+    return (
+        datetime.now(timezone.utc)
+        + timedelta(days=1)
+    ).isoformat()
 
 
 def create_client(
@@ -653,3 +661,111 @@ def test_list_clients_forbidden_for_realtor(
 
     assert response.status_code == 403
     assert response.json()["detail"]["error"] == "forbidden"
+
+def test_realtor_can_get_client_through_own_viewing(
+    client: TestClient,
+    manager_headers: dict[str, str],
+    admin_headers: dict[str, str],
+    realtor_user,
+    realtor_headers: dict[str, str],
+) -> None:
+    client_response = client.post(
+        "/clients",
+        json={
+            "first_name": "Ірина",
+            "last_name": "Коваль",
+            "phone": 380501119901,
+            "email": "related.client@example.com",
+            "status": "active",
+        },
+        headers=manager_headers,
+    )
+
+    assert client_response.status_code == 201
+    created_client = client_response.json()
+
+    property_response = client.post(
+        "/properties",
+        json={
+            "title": "Пов’язана квартира",
+            "property_type": "apartment",
+            "listing_type": "sale",
+            "city": "Львів",
+            "street": "Городоцька",
+            "building_number": "101",
+            "apartment_number": "12",
+            "price": 100000,
+            "area": 70,
+            "rooms": 3,
+            "status": "available",
+        },
+        headers=admin_headers,
+    )
+
+    assert property_response.status_code == 201
+    created_property = property_response.json()
+
+    inquiry_response = client.post(
+        "/inquiries",
+        json={
+            "client_id": created_client["id"],
+            "property_id": created_property["id"],
+            "type": "viewing_request",
+        },
+        headers=manager_headers,
+    )
+
+    assert inquiry_response.status_code == 201
+    inquiry = inquiry_response.json()
+
+    viewing_response = client.post(
+        "/viewings",
+        json={
+            "inquiry_id": inquiry["id"],
+            "realtor_id": realtor_user.id,
+            "scheduled_at": future_datetime(),
+        },
+        headers=manager_headers,
+    )
+
+    assert viewing_response.status_code == 201
+
+    response = client.get(
+        f"/clients/{created_client['id']}",
+        headers=realtor_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == created_client["id"]
+
+
+def test_realtor_cannot_get_unrelated_client(
+    client: TestClient,
+    manager_headers: dict[str, str],
+    realtor_headers: dict[str, str],
+) -> None:
+    create_response = client.post(
+        "/clients",
+        json={
+            "first_name": "Оксана",
+            "last_name": "Мельник",
+            "phone": 380501119902,
+            "email": "unrelated.client@example.com",
+            "status": "active",
+        },
+        headers=manager_headers,
+    )
+
+    assert create_response.status_code == 201
+    created_client = create_response.json()
+
+    response = client.get(
+        f"/clients/{created_client['id']}",
+        headers=realtor_headers,
+    )
+
+    assert response.status_code == 403
+    assert (
+        response.json()["detail"]["error"]
+        == "client_access_forbidden"
+    )

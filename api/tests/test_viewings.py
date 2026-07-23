@@ -2,6 +2,24 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
+def create_second_realtor(
+    client: TestClient,
+    admin_headers: dict[str, str],
+) -> dict:
+    response = client.post(
+        "/users",
+        json={
+            "email": "second.realtor@example.com",
+            "password": "Password123!",
+            "role": "realtor",
+            "status": "active",
+        },
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 201
+    return response.json()
+
 
 def future_datetime(
     *,
@@ -591,3 +609,58 @@ def test_update_completed_viewing_forbidden(
         == "viewing_not_editable"
     )
 
+def test_realtor_lists_only_own_viewings(
+    client: TestClient,
+    manager_headers: dict[str, str],
+    admin_headers: dict[str, str],
+    realtor_user,
+    realtor_headers: dict[str, str],
+) -> None:
+    own_viewing = create_viewing(
+        client,
+        manager_headers,
+        admin_headers,
+        realtor_user,
+        scheduled_at=future_datetime(hours=24),
+    )
+
+    second_realtor = create_second_realtor(
+        client,
+        admin_headers,
+    )
+
+    second_inquiry = create_inquiry(
+        client,
+        manager_headers,
+        admin_headers,
+        suffix=2,
+    )
+
+    second_response = client.post(
+        "/viewings",
+        json={
+            "inquiry_id": second_inquiry["id"],
+            "realtor_id": second_realtor["id"],
+            "scheduled_at": future_datetime(hours=48),
+        },
+        headers=manager_headers,
+    )
+
+    assert second_response.status_code == 201
+
+    response = client.get(
+        "/viewings",
+        headers=realtor_headers,
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["pagination"]["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == own_viewing["id"]
+    assert (
+        data["items"][0]["realtor_id"]
+        == realtor_user.id
+    )

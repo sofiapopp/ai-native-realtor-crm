@@ -1,5 +1,11 @@
 from fastapi.testclient import TestClient
+from datetime import datetime, timedelta, timezone
 
+def future_datetime() -> str:
+    return (
+        datetime.now(timezone.utc)
+        + timedelta(days=1)
+    ).isoformat()
 
 def client_payload(
     *,
@@ -760,3 +766,76 @@ def test_update_inquiry_without_token(
     )
 
     assert response.status_code == 401
+
+
+def test_realtor_can_get_related_inquiry(
+    client: TestClient,
+    manager_headers: dict[str, str],
+    admin_headers: dict[str, str],
+    realtor_user,
+    realtor_headers: dict[str, str],
+) -> None:
+    inquiry = create_inquiry(
+        client,
+        manager_headers,
+        admin_headers,
+    )
+
+    viewing_response = client.post(
+        "/viewings",
+        json={
+            "inquiry_id": inquiry["id"],
+            "realtor_id": realtor_user.id,
+            "scheduled_at": future_datetime(),
+        },
+        headers=manager_headers,
+    )
+
+    assert viewing_response.status_code == 201
+
+    response = client.get(
+        f"/inquiries/{inquiry['id']}",
+        headers=realtor_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["id"] == inquiry["id"]
+
+
+def test_realtor_lists_related_inquiry(
+    client: TestClient,
+    manager_headers: dict[str, str],
+    admin_headers: dict[str, str],
+    realtor_user,
+    realtor_headers: dict[str, str],
+) -> None:
+    inquiry = create_inquiry(
+        client,
+        manager_headers,
+        admin_headers,
+    )
+
+    viewing_response = client.post(
+        "/viewings",
+        json={
+            "inquiry_id": inquiry["id"],
+            "realtor_id": realtor_user.id,
+            "scheduled_at": future_datetime(),
+        },
+        headers=manager_headers,
+    )
+
+    assert viewing_response.status_code == 201
+
+    response = client.get(
+        "/inquiries",
+        headers=realtor_headers,
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["pagination"]["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == inquiry["id"]
