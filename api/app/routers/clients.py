@@ -7,7 +7,6 @@ from sqlalchemy import String, cast, func, or_, select
 
 from app.db.dependencies import get_db
 from app.models.client import Client
-from app.models.enums import ClientStatus
 from app.schemas.client import (
     ClientCreate,
     ClientListResponse,
@@ -15,9 +14,15 @@ from app.schemas.client import (
     ClientUpdate,
 )
 
+from app.core.dependencies import require_roles
+from app.models.enums import ClientStatus, UserRole
+
 router = APIRouter(
     prefix="/clients",
     tags=["clients"],
+    dependencies=[
+        Depends(require_roles(UserRole.MANAGER)),
+    ],
 )
 
 DbSession = Annotated[Session, Depends(get_db)]

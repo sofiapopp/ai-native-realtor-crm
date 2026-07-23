@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 def create_client(
     client: TestClient,
+    headers: dict[str, str],
     *,
     first_name: str = "Ірина",
     last_name: str = "Коваль",
@@ -20,7 +21,11 @@ def create_client(
         "status": status,
     }
 
-    return client.post("/clients", json=payload)
+    return client.post(
+        "/clients",
+        json=payload,
+        headers=headers,
+    )
 
 
 # =========================================================
@@ -28,9 +33,13 @@ def create_client(
 # =========================================================
 
 
-def test_create_client_success(client: TestClient) -> None:
+def test_create_client_success(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
     response = create_client(
         client,
+        manager_headers,
         notes="Цікавиться купівлею квартири",
     )
 
@@ -49,7 +58,10 @@ def test_create_client_success(client: TestClient) -> None:
     assert "updated_at" in data
 
 
-def test_create_client_with_default_values(client: TestClient) -> None:
+def test_create_client_with_default_values(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
     response = client.post(
         "/clients",
         json={
@@ -57,6 +69,7 @@ def test_create_client_with_default_values(client: TestClient) -> None:
             "last_name": "Мельник",
             "phone": 380671234567,
         },
+        headers=manager_headers,
     )
 
     assert response.status_code == 201
@@ -68,11 +81,15 @@ def test_create_client_with_default_values(client: TestClient) -> None:
     assert data["notes"] is None
 
 
-def test_create_client_duplicate_phone(client: TestClient) -> None:
-    first_response = create_client(client)
+def test_create_client_duplicate_phone(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    first_response = create_client(client, manager_headers)
 
     second_response = create_client(
         client,
+        manager_headers,
         first_name="Марія",
         last_name="Бондар",
         email="maria.bondar@example.com",
@@ -80,17 +97,18 @@ def test_create_client_duplicate_phone(client: TestClient) -> None:
 
     assert first_response.status_code == 201
     assert second_response.status_code == 409
-
-    data = second_response.json()
-
-    assert data["detail"]["error"] == "client_already_exists"
+    assert second_response.json()["detail"]["error"] == "client_already_exists"
 
 
-def test_create_client_duplicate_email(client: TestClient) -> None:
-    first_response = create_client(client)
+def test_create_client_duplicate_email(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    first_response = create_client(client, manager_headers)
 
     second_response = create_client(
         client,
+        manager_headers,
         first_name="Марія",
         last_name="Бондар",
         phone=380671234567,
@@ -98,13 +116,13 @@ def test_create_client_duplicate_email(client: TestClient) -> None:
 
     assert first_response.status_code == 201
     assert second_response.status_code == 409
-
-    data = second_response.json()
-
-    assert data["detail"]["error"] == "client_already_exists"
+    assert second_response.json()["detail"]["error"] == "client_already_exists"
 
 
-def test_create_client_validation_error(client: TestClient) -> None:
+def test_create_client_validation_error(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
     response = client.post(
         "/clients",
         json={
@@ -113,6 +131,7 @@ def test_create_client_validation_error(client: TestClient) -> None:
             "phone": -10,
             "email": "wrong-email",
         },
+        headers=manager_headers,
     )
 
     assert response.status_code == 422
@@ -123,18 +142,25 @@ def test_create_client_validation_error(client: TestClient) -> None:
 # =========================================================
 
 
-def test_list_clients(client: TestClient) -> None:
-    create_client(client)
+def test_list_clients(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_client(client, manager_headers)
 
     create_client(
         client,
+        manager_headers,
         first_name="Олена",
         last_name="Мельник",
         phone=380671234567,
         email="olena.melnyk@example.com",
     )
 
-    response = client.get("/clients")
+    response = client.get(
+        "/clients",
+        headers=manager_headers,
+    )
 
     assert response.status_code == 200
 
@@ -147,8 +173,14 @@ def test_list_clients(client: TestClient) -> None:
     assert data["pagination"]["pages"] == 1
 
 
-def test_list_clients_returns_empty_list(client: TestClient) -> None:
-    response = client.get("/clients")
+def test_list_clients_returns_empty_list(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    response = client.get(
+        "/clients",
+        headers=manager_headers,
+    )
 
     assert response.status_code == 200
 
@@ -159,11 +191,15 @@ def test_list_clients_returns_empty_list(client: TestClient) -> None:
     assert data["pagination"]["pages"] == 0
 
 
-def test_list_clients_pagination(client: TestClient) -> None:
-    create_client(client)
+def test_list_clients_pagination(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_client(client, manager_headers)
 
     create_client(
         client,
+        manager_headers,
         first_name="Олена",
         last_name="Мельник",
         phone=380671234567,
@@ -176,6 +212,7 @@ def test_list_clients_pagination(client: TestClient) -> None:
             "page": 1,
             "limit": 1,
         },
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
@@ -189,11 +226,15 @@ def test_list_clients_pagination(client: TestClient) -> None:
     assert data["pagination"]["pages"] == 2
 
 
-def test_list_clients_search_by_first_name(client: TestClient) -> None:
-    create_client(client)
+def test_list_clients_search_by_first_name(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_client(client, manager_headers)
 
     create_client(
         client,
+        manager_headers,
         first_name="Олена",
         last_name="Мельник",
         phone=380671234567,
@@ -203,6 +244,7 @@ def test_list_clients_search_by_first_name(client: TestClient) -> None:
     response = client.get(
         "/clients",
         params={"search": "Олена"},
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
@@ -214,12 +256,16 @@ def test_list_clients_search_by_first_name(client: TestClient) -> None:
     assert data["pagination"]["total"] == 1
 
 
-def test_list_clients_search_by_last_name(client: TestClient) -> None:
-    create_client(client)
+def test_list_clients_search_by_last_name(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_client(client, manager_headers)
 
     response = client.get(
         "/clients",
         params={"search": "Коваль"},
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
@@ -230,12 +276,16 @@ def test_list_clients_search_by_last_name(client: TestClient) -> None:
     assert data["items"][0]["last_name"] == "Коваль"
 
 
-def test_list_clients_search_by_email(client: TestClient) -> None:
-    create_client(client)
+def test_list_clients_search_by_email(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_client(client, manager_headers)
 
     response = client.get(
         "/clients",
         params={"search": "iryna.koval"},
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
@@ -246,12 +296,16 @@ def test_list_clients_search_by_email(client: TestClient) -> None:
     assert data["items"][0]["email"] == "iryna.koval@example.com"
 
 
-def test_list_clients_search_by_phone(client: TestClient) -> None:
-    create_client(client)
+def test_list_clients_search_by_phone(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_client(client, manager_headers)
 
     response = client.get(
         "/clients",
         params={"search": "380501"},
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
@@ -262,11 +316,15 @@ def test_list_clients_search_by_phone(client: TestClient) -> None:
     assert data["items"][0]["phone"] == 380501112233
 
 
-def test_list_clients_filter_by_status(client: TestClient) -> None:
-    create_client(client)
+def test_list_clients_filter_by_status(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_client(client, manager_headers)
 
     create_client(
         client,
+        manager_headers,
         first_name="Олена",
         last_name="Мельник",
         phone=380671234567,
@@ -277,6 +335,7 @@ def test_list_clients_filter_by_status(client: TestClient) -> None:
     response = client.get(
         "/clients",
         params={"status": "inactive"},
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
@@ -287,28 +346,40 @@ def test_list_clients_filter_by_status(client: TestClient) -> None:
     assert data["items"][0]["status"] == "inactive"
 
 
-def test_list_clients_invalid_page(client: TestClient) -> None:
+def test_list_clients_invalid_page(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
     response = client.get(
         "/clients",
         params={"page": 0},
+        headers=manager_headers,
     )
 
     assert response.status_code == 422
 
 
-def test_list_clients_invalid_limit(client: TestClient) -> None:
+def test_list_clients_invalid_limit(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
     response = client.get(
         "/clients",
         params={"limit": 101},
+        headers=manager_headers,
     )
 
     assert response.status_code == 422
 
 
-def test_list_clients_invalid_status(client: TestClient) -> None:
+def test_list_clients_invalid_status(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
     response = client.get(
         "/clients",
         params={"status": "blocked"},
+        headers=manager_headers,
     )
 
     assert response.status_code == 422
@@ -319,11 +390,17 @@ def test_list_clients_invalid_status(client: TestClient) -> None:
 # =========================================================
 
 
-def test_get_client_by_id(client: TestClient) -> None:
-    create_response = create_client(client)
+def test_get_client_by_id(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_response = create_client(client, manager_headers)
     client_id = create_response.json()["id"]
 
-    response = client.get(f"/clients/{client_id}")
+    response = client.get(
+        f"/clients/{client_id}",
+        headers=manager_headers,
+    )
 
     assert response.status_code == 200
 
@@ -335,8 +412,14 @@ def test_get_client_by_id(client: TestClient) -> None:
     assert data["phone"] == 380501112233
 
 
-def test_get_client_not_found(client: TestClient) -> None:
-    response = client.get("/clients/999999")
+def test_get_client_not_found(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    response = client.get(
+        "/clients/999999",
+        headers=manager_headers,
+    )
 
     assert response.status_code == 404
 
@@ -346,8 +429,14 @@ def test_get_client_not_found(client: TestClient) -> None:
     assert data["detail"]["message"] == "Client not found"
 
 
-def test_get_client_invalid_id(client: TestClient) -> None:
-    response = client.get("/clients/not-a-number")
+def test_get_client_invalid_id(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    response = client.get(
+        "/clients/not-a-number",
+        headers=manager_headers,
+    )
 
     assert response.status_code == 422
 
@@ -357,8 +446,11 @@ def test_get_client_invalid_id(client: TestClient) -> None:
 # =========================================================
 
 
-def test_update_client_success(client: TestClient) -> None:
-    create_response = create_client(client)
+def test_update_client_success(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_response = create_client(client, manager_headers)
     client_id = create_response.json()["id"]
 
     response = client.patch(
@@ -368,6 +460,7 @@ def test_update_client_success(client: TestClient) -> None:
             "notes": "Готова до перегляду",
             "status": "inactive",
         },
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
@@ -378,70 +471,85 @@ def test_update_client_success(client: TestClient) -> None:
     assert data["first_name"] == "Ірина-Марія"
     assert data["notes"] == "Готова до перегляду"
     assert data["status"] == "inactive"
-
-    # Поля, які не передавалися, не повинні змінитися.
     assert data["last_name"] == "Коваль"
     assert data["phone"] == 380501112233
     assert data["email"] == "iryna.koval@example.com"
 
 
-def test_update_client_phone(client: TestClient) -> None:
-    create_response = create_client(client)
+def test_update_client_phone(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_response = create_client(client, manager_headers)
     client_id = create_response.json()["id"]
 
     response = client.patch(
         f"/clients/{client_id}",
         json={"phone": 380991112233},
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
     assert response.json()["phone"] == 380991112233
 
 
-def test_update_client_clear_email(client: TestClient) -> None:
-    create_response = create_client(client)
+def test_update_client_clear_email(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_response = create_client(client, manager_headers)
     client_id = create_response.json()["id"]
 
     response = client.patch(
         f"/clients/{client_id}",
         json={"email": None},
+        headers=manager_headers,
     )
 
     assert response.status_code == 200
     assert response.json()["email"] is None
 
 
-def test_update_client_empty_body(client: TestClient) -> None:
-    create_response = create_client(client)
+def test_update_client_empty_body(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_response = create_client(client, manager_headers)
     client_id = create_response.json()["id"]
 
     response = client.patch(
         f"/clients/{client_id}",
         json={},
+        headers=manager_headers,
     )
 
     assert response.status_code == 422
 
 
-def test_update_client_not_found(client: TestClient) -> None:
+def test_update_client_not_found(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
     response = client.patch(
         "/clients/999999",
         json={"status": "inactive"},
+        headers=manager_headers,
     )
 
     assert response.status_code == 404
-
-    data = response.json()
-
-    assert data["detail"]["error"] == "client_not_found"
+    assert response.json()["detail"]["error"] == "client_not_found"
 
 
-def test_update_client_duplicate_phone(client: TestClient) -> None:
-    first_response = create_client(client)
+def test_update_client_duplicate_phone(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    first_response = create_client(client, manager_headers)
     first_client_id = first_response.json()["id"]
 
     second_response = create_client(
         client,
+        manager_headers,
         first_name="Олена",
         last_name="Мельник",
         phone=380671234567,
@@ -453,21 +561,23 @@ def test_update_client_duplicate_phone(client: TestClient) -> None:
     response = client.patch(
         f"/clients/{first_client_id}",
         json={"phone": second_client_phone},
+        headers=manager_headers,
     )
 
     assert response.status_code == 409
-
-    data = response.json()
-
-    assert data["detail"]["error"] == "client_already_exists"
+    assert response.json()["detail"]["error"] == "client_already_exists"
 
 
-def test_update_client_duplicate_email(client: TestClient) -> None:
-    first_response = create_client(client)
+def test_update_client_duplicate_email(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    first_response = create_client(client, manager_headers)
     first_client_id = first_response.json()["id"]
 
     second_response = create_client(
         client,
+        manager_headers,
         first_name="Олена",
         last_name="Мельник",
         phone=380671234567,
@@ -479,17 +589,18 @@ def test_update_client_duplicate_email(client: TestClient) -> None:
     response = client.patch(
         f"/clients/{first_client_id}",
         json={"email": second_client_email},
+        headers=manager_headers,
     )
 
     assert response.status_code == 409
-
-    data = response.json()
-
-    assert data["detail"]["error"] == "client_already_exists"
+    assert response.json()["detail"]["error"] == "client_already_exists"
 
 
-def test_update_client_validation_error(client: TestClient) -> None:
-    create_response = create_client(client)
+def test_update_client_validation_error(
+    client: TestClient,
+    manager_headers: dict[str, str],
+) -> None:
+    create_response = create_client(client, manager_headers)
     client_id = create_response.json()["id"]
 
     response = client.patch(
@@ -499,6 +610,46 @@ def test_update_client_validation_error(client: TestClient) -> None:
             "phone": -5,
             "email": "incorrect-email",
         },
+        headers=manager_headers,
     )
 
     assert response.status_code == 422
+
+
+# =========================================================
+# AUTHORIZATION
+# =========================================================
+
+
+def test_list_clients_without_token(client: TestClient) -> None:
+    response = client.get("/clients")
+
+    assert response.status_code == 401
+    assert response.json()["detail"]["error"] == "not_authenticated"
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_list_clients_with_invalid_token(client: TestClient) -> None:
+    response = client.get(
+        "/clients",
+        headers={
+            "Authorization": "Bearer invalid-token",
+        },
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"]["error"] == "invalid_token"
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_list_clients_forbidden_for_realtor(
+    client: TestClient,
+    realtor_headers: dict[str, str],
+) -> None:
+    response = client.get(
+        "/clients",
+        headers=realtor_headers,
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["error"] == "forbidden"

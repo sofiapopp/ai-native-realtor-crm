@@ -11,6 +11,10 @@ from app.db.base import Base
 from app.db.dependencies import get_db
 from app.main import app
 
+from app.core.security import hash_password
+from app.models.enums import UserRole, UserStatus
+from app.models.user import User
+
 
 test_engine = create_engine(
     settings.test_database_url,
@@ -60,3 +64,72 @@ def client(db_session: Session) -> Generator[TestClient, None, None]:
         yield test_client
 
     app.dependency_overrides.clear()
+
+@pytest.fixture
+def manager_user(db_session: Session) -> User:
+    user = User(
+        email="manager@example.com",
+        password_hash=hash_password("password123"),
+        role=UserRole.MANAGER.value,
+        status=UserStatus.ACTIVE.value,
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    return user
+
+
+@pytest.fixture
+def manager_headers(
+    client: TestClient,
+    manager_user: User,
+) -> dict[str, str]:
+    response = client.post(
+        "/auth/login",
+        json={
+            "email": manager_user.email,
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 200
+
+    access_token = response.json()["access_token"]
+
+    return {
+        "Authorization": f"Bearer {access_token}",
+    }
+
+@pytest.fixture
+def realtor_headers(
+    client: TestClient,
+    db_session: Session,
+) -> dict[str, str]:
+    user = User(
+        email="realtor@example.com",
+        password_hash=hash_password("password123"),
+        role=UserRole.REALTOR.value,
+        status=UserStatus.ACTIVE.value,
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    response = client.post(
+        "/auth/login",
+        json={
+            "email": user.email,
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 200
+
+    return {
+        "Authorization": (
+            f"Bearer {response.json()['access_token']}"
+        ),
+    }
