@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 from app.models.enums import ClientStatus
+from app.schemas.common import PaginationResponse
 
 
 class ClientCreate(BaseModel):
@@ -61,3 +62,7 @@ class ClientResponse(BaseModel):
     status: ClientStatus
     created_at: datetime
     updated_at: datetime
+
+class ClientListResponse(BaseModel):
+    items: list[ClientResponse]
+    pagination: PaginationResponse
