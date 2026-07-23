@@ -7,6 +7,13 @@ from app.schemas.client import (
 from app.schemas.common import PaginationResponse
 from app.schemas.auth import LoginRequest, TokenResponse
 
+from app.schemas.property import (
+    PropertyCreate,
+    PropertyListResponse,
+    PropertyResponse,
+    PropertyUpdate,
+)
+
 __all__ = [
     "ClientCreate",
     "ClientUpdate",
@@ -15,4 +22,9 @@ __all__ = [
     "PaginationResponse",
     "LoginRequest",
     "TokenResponse",
+    "PropertyCreate",
+    "PropertyListResponse",
+    "PropertyResponse",
+    "PropertyUpdate",
 ]
+
