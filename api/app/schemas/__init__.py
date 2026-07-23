@@ -14,6 +14,20 @@ from app.schemas.property import (
     PropertyUpdate,
 )
 
+from app.schemas.user import (
+    UserCreate,
+    UserListResponse,
+    UserResponse,
+    UserUpdate,
+)
+
+from app.schemas.staff import (
+    StaffDirectoryListResponse,
+    StaffDirectoryResponse,
+)
+
+
+
 __all__ = [
     "ClientCreate",
     "ClientUpdate",
@@ -26,5 +40,13 @@ __all__ = [
     "PropertyListResponse",
     "PropertyResponse",
     "PropertyUpdate",
+    "UserCreate",
+    "UserListResponse",
+    "UserResponse",
+    "UserUpdate",
+
+    "StaffDirectoryListResponse",
+    "StaffDirectoryResponse",
+
 ]
 

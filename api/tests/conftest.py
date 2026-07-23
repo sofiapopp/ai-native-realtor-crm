@@ -15,6 +15,8 @@ from app.core.security import hash_password
 from app.models.enums import UserRole, UserStatus
 from app.models.user import User
 
+from app.models.user_details import UserDetails
+
 
 test_engine = create_engine(
     settings.test_database_url,
@@ -170,3 +172,81 @@ def admin_headers(
             f"Bearer {response.json()['access_token']}"
         ),
     }
+
+
+@pytest.fixture
+def realtor_user(
+    db_session: Session,
+) -> User:
+    user = User(
+        email="realtor@example.com",
+        password_hash=hash_password("password123"),
+        role=UserRole.REALTOR.value,
+        status=UserStatus.ACTIVE.value,
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    return user
+
+
+@pytest.fixture
+def realtor_headers(
+    client: TestClient,
+    realtor_user: User,
+) -> dict[str, str]:
+    response = client.post(
+        "/auth/login",
+        json={
+            "email": realtor_user.email,
+            "password": "password123",
+        },
+    )
+
+    assert response.status_code == 200
+
+    return {
+        "Authorization": (
+            f"Bearer {response.json()['access_token']}"
+        ),
+    }
+
+
+@pytest.fixture
+def manager_details(
+    db_session: Session,
+    manager_user: User,
+) -> UserDetails:
+    details = UserDetails(
+        user_id=manager_user.id,
+        first_name="Марія",
+        last_name="Коваль",
+        phone=380671234567,
+    )
+
+    db_session.add(details)
+    db_session.commit()
+    db_session.refresh(details)
+
+    return details
+
+
+@pytest.fixture
+def realtor_details(
+    db_session: Session,
+    realtor_user: User,
+) -> UserDetails:
+    details = UserDetails(
+        user_id=realtor_user.id,
+        first_name="Олег",
+        last_name="Бойко",
+        phone=380501112233,
+    )
+
+    db_session.add(details)
+    db_session.commit()
+    db_session.refresh(details)
+
+    return details
