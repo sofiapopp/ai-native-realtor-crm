@@ -5,9 +5,11 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db.dependencies import get_db
+from app.routers.clients import router as clients_router
 
 
 app = FastAPI(title="Real Estate CRM API")
+app.include_router(clients_router)
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -25,3 +27,11 @@ def database_health_check(db: DbSession) -> dict[str, str]:
         "status": "ok",
         "database": "connected",
     }
+
+
+
+
+
+
+
+
