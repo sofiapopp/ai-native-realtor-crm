@@ -21,6 +21,27 @@ from agent.config import (
 )
 from agent.crm_client import crm_client
 
+from agent.tracing import log_step, reset_log
+
+
+MAX_AGENT_STEPS = 12
+
+ALLOWED_TOOLS = {
+    "search_clients",
+}
+
+def assert_tool_allowed(tool_name: str) -> None:
+    if tool_name not in ALLOWED_TOOLS:
+        raise RuntimeError(
+            f"Tool '{tool_name}' is not allowed."
+        )
+
+_step_counter = 0
+def reset_steps() -> None:
+    """Reset the tool-call counter before a new agent run."""
+
+    global _step_counter
+    _step_counter = 0
 
 # ============================================================
 # Tool
@@ -30,23 +51,48 @@ from agent.crm_client import crm_client
 def search_clients(phone: int) -> str:
     """
     Search for a CRM client by phone number.
-
-    Use this tool whenever the user asks to find or check
-    whether a client exists in the CRM.
     """
 
-    result = crm_client.get(
-        "/clients",
-        params={
-            "search": str(phone),
-        },
-    )
+    global _step_counter
+    assert_tool_allowed("search_clients")
+    _step_counter += 1
 
-    return json.dumps(
-        result,
-        ensure_ascii=False,
-    )
+    if _step_counter > MAX_AGENT_STEPS:
+        raise RuntimeError("Max agent steps exceeded")
 
+    arguments = {
+        "phone": phone,
+    }
+
+    try:
+        result = crm_client.get(
+            "/clients",
+            params={
+                "search": str(phone),
+            },
+        )
+
+        log_step(
+            step=_step_counter,
+            tool="search_clients",
+            arguments=arguments,
+            result=result,
+        )
+
+        return json.dumps(
+            result,
+            ensure_ascii=False,
+        )
+
+    except Exception as error:
+        log_step(
+            step=_step_counter,
+            tool="search_clients",
+            arguments=arguments,
+            error=str(error),
+            http_status=crm_client.last_status_code,
+        )
+        raise
 
 # ============================================================
 # OpenRouter model
@@ -98,12 +144,16 @@ def main() -> None:
     else:
         prompt = "Знайди клієнта з номером телефону 380501112233."
 
+    # reset_log()
+    reset_steps()
+
     print("\n=== PROMPT ===")
     print(prompt)
 
     result = Runner.run_sync(
         agent,
         prompt,
+        max_turns=12,
     )
 
     print("\n=== FINAL OUTPUT ===")
