@@ -265,8 +265,8 @@ def seed_database() -> None:
                 db,
                 email="admin@example.com",
                 role=UserRole.ADMIN,
-                first_name="Анна",
-                last_name="Адміністратор",
+                first_name="Anna",
+                last_name="Administrator",
                 phone=380671110001,
             )
 
@@ -274,8 +274,8 @@ def seed_database() -> None:
                 db,
                 email="manager@example.com",
                 role=UserRole.MANAGER,
-                first_name="Марія",
-                last_name="Коваль",
+                first_name="Maria",
+                last_name="Koval",
                 phone=380671110002,
             )
 
@@ -283,59 +283,59 @@ def seed_database() -> None:
                 db,
                 email="realtor@example.com",
                 role=UserRole.REALTOR,
-                first_name="Олег",
-                last_name="Бойко",
+                first_name="Oleh",
+                last_name="Boiko",
                 phone=380671110003,
             )
 
             first_client = get_or_create_client(
                 db,
-                first_name="Ірина",
-                last_name="Коваль",
+                first_name="Iryna",
+                last_name="Koval",
                 phone=380501112233,
                 email="iryna.koval@example.com",
-                notes="Шукає квартиру для купівлі.",
+                notes="Looking for an apartment to buy.",
             )
 
             second_client = get_or_create_client(
                 db,
-                first_name="Андрій",
-                last_name="Мельник",
+                first_name="Andrii",
+                last_name="Melnyk",
                 phone=380501112244,
                 email="andrii.melnyk@example.com",
-                notes="Цікавиться довгостроковою орендою.",
+                notes="Interested in a long-term rental.",
             )
 
             first_property = get_or_create_property(
                 db,
-                title="Двокімнатна квартира в центрі",
+                title="Two-bedroom apartment in the city center",
                 property_type=PropertyType.APARTMENT,
                 listing_type=ListingType.SALE,
-                city="Львів",
-                street="Шевченка",
+                city="Lviv",
+                street="Shevchenka",
                 building_number="25",
                 apartment_number="14",
                 price=Decimal("95000.00"),
                 area=Decimal("64.50"),
                 rooms=2,
-                description="Квартира після ремонту.",
+                description="Renovated apartment.",
             )
 
             second_property = get_or_create_property(
                 db,
-                title="Будинок у передмісті",
+                title="House in the suburbs",
                 property_type=PropertyType.HOUSE,
                 listing_type=ListingType.RENT,
-                city="Львів",
-                street="Лісова",
+                city="Lviv",
+                street="Lisova",
                 building_number="8",
                 apartment_number=None,
                 price=Decimal("1200.00"),
                 area=Decimal("145.00"),
                 rooms=5,
                 description=(
-                    "Просторий будинок "
-                    "із власним подвір’ям."
+                    "Spacious house "
+                    "with a private yard."
                 ),
             )
 
@@ -346,8 +346,8 @@ def seed_database() -> None:
                 manager=manager,
                 inquiry_type=InquiryType.VIEWING_REQUEST,
                 message=(
-                    "Клієнт хоче переглянути "
-                    "квартиру найближчими днями."
+                    "The client wants to view "
+                    "the apartment in the next few days."
                 ),
             )
 
@@ -358,8 +358,8 @@ def seed_database() -> None:
                 manager=manager,
                 inquiry_type=InquiryType.RENT,
                 message=(
-                    "Потрібно уточнити умови "
-                    "довгострокової оренди."
+                    "Please clarify the terms "
+                    "of the long-term rental."
                 ),
             )
 
@@ -371,8 +371,8 @@ def seed_database() -> None:
                 realtor=realtor,
                 scheduled_at=now + timedelta(days=1),
                 notes=(
-                    "Зателефонувати клієнту "
-                    "за годину до перегляду."
+                    "Call the client "
+                    "one hour before the viewing."
                 ),
             )
 
@@ -381,7 +381,7 @@ def seed_database() -> None:
                 inquiry=second_inquiry,
                 realtor=realtor,
                 scheduled_at=now + timedelta(days=2),
-                notes="Уточнити наявність паркомісця.",
+                notes="Confirm parking availability.",
             )
 
             db.commit()

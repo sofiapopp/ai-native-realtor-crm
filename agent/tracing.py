@@ -28,6 +28,7 @@ def log_step(
     result: Any = None,
     error: str | None = None,
     http_status: int | None = None,
+    duration_ms: float | None = None,
 ) -> None:
     """Append one tool-call record to the JSONL trace."""
 
@@ -40,6 +41,7 @@ def log_step(
         "arguments": arguments,
         "status": "error" if error else "success",
         "http_status": http_status,
+        "duration_ms": duration_ms,
         "result": result,
         "error": error,
     }

@@ -105,7 +105,6 @@ class CRMClient:
                 path,
                 json=payload,
             )
-            
             self.last_status_code = response.status_code
             response.raise_for_status()
 
@@ -124,6 +123,7 @@ class CRMClient:
                         path,
                         json=payload,
                     )
+                    self.last_status_code = response.status_code
                     response.raise_for_status()
 
                 except httpx.TimeoutException as retry_error:
@@ -131,8 +131,19 @@ class CRMClient:
                         f"CRM POST retry timed out after "
                         f"{TOOL_TIMEOUT_SECONDS} seconds."
                     ) from retry_error
+
+                except httpx.HTTPStatusError as retry_error:
+                    raise RuntimeError(
+                        f"CRM returned "
+                        f"{retry_error.response.status_code}: "
+                        f"{retry_error.response.text}"
+                    ) from retry_error
+
             else:
-                raise
+                raise RuntimeError(
+                    f"CRM returned {error.response.status_code}: "
+                    f"{error.response.text}"
+                ) from error
 
         return response.json()
 
